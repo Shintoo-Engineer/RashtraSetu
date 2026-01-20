@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>RashtraSetu – Aadhaar Intelligence & Citizen Facilitation Platform</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Essential CDNs -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+/* ================= GLOBAL ================= */
+body{
+    margin:0;
+    font-family:"Segoe UI",Roboto,Arial,sans-serif;
+    background:#f4f8fc;
+    color:#1f2937;
+}
+header{
+    background:linear-gradient(90deg,#0f172a,#1e40af);
+    color:#fff;
+    padding:16px 24px;
+}
+header h1{margin:0;font-size:24px;}
+header p{margin:4px 0 0;font-size:14px;opacity:.9}
+
+/* ================= LAYOUT ================= */
+.app{
+    display:grid;
+    grid-template-columns:260px 1fr;
+    height:calc(100vh - 72px);
+}
+.sidebar{
+    background:#fff;
+    border-right:1px solid #e5e7eb;
+    padding:16px;
+}
+.sidebar h3{margin-top:0}
+.sidebar button{
+    width:100%;
+    padding:10px;
+    margin-bottom:10px;
+    border:none;
+    border-radius:6px;
+    background:#2563eb;
+    color:#fff;
+    cursor:pointer;
+    transition:.2s;
+}
+.sidebar button:hover{background:#1d4ed8}
+.main{
+    padding:16px;
+    overflow-y:auto;
+}
+
+/* ================= SECTIONS ================= */
+.section{display:none}
+.section.active{display:block}
+
+/* ================= MAP ================= */
+#map{height:360px;border-radius:10px;margin-bottom:12px}
+.legend span{margin-right:12px;font-size:13px}
+
+/* ================= CARDS ================= */
+.cards{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:16px;
+    margin-bottom:20px;
+}
+.card{
+    background:#fff;
+    padding:16px;
+    border-radius:10px;
+    box-shadow:0 6px 16px rgba(0,0,0,.05);
+}
+.metric{font-size:26px;font-weight:bold;color:#1e40af}
+
+/* ================= TABLE ================= */
+table{
+    width:100%;
+    border-collapse:collapse;
+    background:#fff;
+    border-radius:10px;
+    overflow:hidden;
+}
+th,td{
+    padding:10px;
+    border-bottom:1px solid #e5e7eb;
+    font-size:14px;
+}
+th{background:#eff6ff}
+.high{color:#b91c1c;font-weight:bold}
+.medium{color:#d97706;font-weight:bold}
+.low{color:#15803d;font-weight:bold}
+
+/* ================= FORMS ================= */
+form{
+    background:#fff;
+    padding:16px;
+    border-radius:10px;
+    box-shadow:0 6px 16px rgba(0,0,0,.05);
+    margin-bottom:20px;
+}
+input,select{
+    width:100%;
+    padding:8px;
+    margin:6px 0 12px;
+}
+
+/* ================= CHAT ================= */
+#chatlog{
+    height:180px;
+    overflow-y:auto;
+    border:1px solid #e5e7eb;
+    padding:10px;
+    margin-bottom:10px;
+}
+.user{color:#1d4ed8;margin-bottom:6px}
+.ai{color:#065f46;margin-bottom:6px}
+
+/* ================= PRIVACY ================= */
+.privacy{
+    font-size:13px;
+    background:#ecfeff;
+    border-left:4px solid #0284c7;
+    padding:10px;
+    margin-top:20px;
+}
+
+/* ================= RESPONSIVE ================= */
+@media(max-width:768px){
+    .app{grid-template-columns:1fr}
+    .sidebar{display:none}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>RashtraSetu</h1>
+<p>Aadhaar Intelligence & Citizen Facilitation Platform</p>
+</header>
+
+<div class="app">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+<h3>Navigation</h3>
+<button onclick="showSection('citizen')">Citizen View</button>
+<button onclick="showSection('admin')">Government Dashboard</button>
+<button onclick="showSection('public')">Public Analytics</button>
+</div>
+
+<div class="main">
+
+<!-- ================= CITIZEN VIEW ================= -->
+<div id="citizen" class="section active">
+<h2>Citizen Services</h2>
+
+<h3>Aadhaar Centre Map</h3>
+<div id="map"></div>
+<div class="legend">
+<span style="color:green">● Underutilized</span>
+<span style="color:orange">● Balanced</span>
+<span style="color:red">● Overloaded</span>
+</div>
+
+<h3>Aadhaar Update Request</h3>
+<form onsubmit="submitUpdate(event)">
+<label>Name</label>
+<input required placeholder="Citizen Name">
+<label>Update Type</label>
+<select>
+<option>Demographic Update</option>
+<option>Biometric Update</option>
+</select>
+<label>Nearest Centre</label>
+<select>
+<option>Delhi Centre</option>
+<option>Chennai Centre</option>
+<option>Patna Centre</option>
+</select>
+<button type="submit">Submit Update Request</button>
+</form>
+
+<h3>Smart Alerts</h3>
+<ul id="alerts"></ul>
+</div>
+
+<!-- ================= ADMIN / GOVERNMENT DASHBOARD ================= -->
+<div id="admin" class="section">
+<h2>Government Dashboard</h2>
+
+<div class="cards">
+<div class="card"><h4>Predicted Surge</h4><div class="metric">+36%</div></div>
+<div class="card"><h4>High-AUFI Districts</h4><div class="metric">22</div></div>
+<div class="card"><h4>Underutilized Centres</h4><div class="metric">49</div></div>
+</div>
+
+<h3>Enrolment & Update Trend (Simulated)</h3>
+<canvas id="trendChart"></canvas>
+
+<h3>AUFI Ranking</h3>
+<table>
+<tr><th>District</th><th>AUFI</th><th>Status</th></tr>
+<tr><td>Delhi</td><td>0.84</td><td class="high">High</td></tr>
+<tr><td>Mumbai</td><td>0.63</td><td class="medium">Medium</td></tr>
+<tr><td>Patna</td><td>0.35</td><td class="low">Low</td></tr>
+</table>
+
+<p style="font-size:13px">
+AUFI highlights repeated update patterns to detect quality issues and operational stress.
+</p>
+
+<h3>Live Enrolment Stream (Simulated)</h3>
+<ul id="liveStream"></ul>
+
+<h3>Theft / Fraud Detection (Simulated)</h3>
+<p>
+⚠ Suspicious multiple update attempts detected in <b>Delhi Centre</b>.
+Flagged for audit and operator verification.
+</p>
+</div>
+
+<!-- ================= PUBLIC ANALYTICS ================= -->
+<div id="public" class="section">
+<h2>Public Analytics Dashboard</h2>
+<p>
+This view provides anonymized, aggregated Aadhaar statistics for transparency.
+</p>
+
+<div class="cards">
+<div class="card"><h4>Total Enrolments</h4><div class="metric">1.39B</div></div>
+<div class="card"><h4>Monthly Updates</h4><div class="metric">12.4M</div></div>
+<div class="card"><h4>Active Centres</h4><div class="metric">32,000+</div></div>
+</div>
+
+<p style="font-size:13px">
+All data shown is simulated and anonymized for public insight only.
+</p>
+</div>
+
+<!-- ================= AI ASSISTANT ================= -->
+<h3>🤖 RashtraSetu AI Assistant</h3>
+<div id="chatlog"></div>
+<input id="userInput" placeholder="Ask about centres, AUFI, congestion...">
+<button onclick="sendMessage()">Send</button>
+
+<div class="privacy">
+<b>Data Privacy & Governance:</b><br>
+No Aadhaar numbers are stored. Only aggregated, anonymized data is used.
+Designed to comply with UIDAI data protection principles.
+</div>
+
+</div>
+</div>
+
+<script>
+/* ================= NAVIGATION ================= */
+function showSection(id){
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+/* ================= MAP ================= */
+var map=L.map('map').setView([20.6,78.9],5);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+var centres=[
+{name:"Delhi Centre",lat:28.61,lng:77.20,status:"Overloaded",services:"All",wait:"45 min"},
+{name:"Chennai Centre",lat:13.08,lng:80.27,status:"Balanced",services:"Enrolment & Updates",wait:"25 min"},
+{name:"Patna Centre",lat:25.59,lng:85.14,status:"Underutilized",services:"Updates",wait:"10 min"}
+];
+
+centres.forEach(c=>{
+let col=c.status==="Overloaded"?"red":c.status==="Balanced"?"orange":"green";
+L.circleMarker([c.lat,c.lng],{radius:9,color:col,fillOpacity:.7})
+.addTo(map)
+.bindPopup(`<b>${c.name}</b><br>Status:${c.status}<br>Services:${c.services}<br>Wait:${c.wait}`);
+});
+
+/* ================= CHART ================= */
+new Chart(document.getElementById("trendChart"),{
+type:"line",
+data:{
+labels:["Jan","Feb","Mar","Apr","May","Jun"],
+datasets:[{label:"Updates",data:[120,150,180,210,260,320],borderColor:"#2563eb"}]
+}
+});
+
+/* ================= ALERTS ================= */
+const alerts=document.getElementById("alerts");
+alerts.innerHTML+=`<li>🔔 Child biometric update due at age 5</li>`;
+alerts.innerHTML+=`<li>⚠ High congestion expected tomorrow – choose alternate centre</li>`;
+
+/* ================= LIVE STREAM ================= */
+const stream=document.getElementById("liveStream");
+setInterval(()=>{
+let time=new Date().toLocaleTimeString();
+stream.innerHTML+=`<li>${time} – New enrolment recorded (simulated)</li>`;
+stream.scrollTop=stream.scrollHeight;
+},4000);
+
+/* ================= UPDATE REQUEST ================= */
+function submitUpdate(e){
+e.preventDefault();
+alert("Update request submitted successfully (simulated)");
+}
+
+/* ================= AI ASSISTANT ================= */
+function sendMessage(){
+let msg=userInput.value.trim();
+if(!msg)return;
+chatlog.innerHTML+=`<div class="user"><b>You:</b> ${msg}</div>`;
+let m=msg.toLowerCase(),reply="";
+
+if(m.includes("less crowded"))reply="Underutilized centres like Patna Centre are recommended.";
+else if(m.includes("biometric"))reply="Biometric updates increase at ages 5 and 15 as per UIDAI norms.";
+else if(m.includes("aufi"))reply="AUFI identifies districts with repeated updates for audits.";
+else if(m.includes("theft"))reply="Suspicious update patterns are flagged using anomaly detection.";
+else reply="Ask about centres, AUFI, congestion, or updates.";
+
+setTimeout(()=>{
+chatlog.innerHTML+=`<div class="ai"><b>AI:</b> ${reply}</div>`;
+chatlog.scrollTop=chatlog.scrollHeight;
+},400);
+
+userInput.value="";
+}
+</script>
+
+</body>
+</html>
+
